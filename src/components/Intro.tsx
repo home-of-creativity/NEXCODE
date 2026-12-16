@@ -24,19 +24,21 @@ function IntroStage({ onReveal, onDone }: { onReveal: () => void; onDone: () => 
   const finished = useRef(false)
   const revealRef = useRef(onReveal)
   const doneRef = useRef(onDone)
+  const stopRef = useRef<(() => void) | null>(null)
   revealRef.current = onReveal
   doneRef.current = onDone
 
   function finish() {
     if (finished.current) return
     finished.current = true
+    stopRef.current?.()
     doneRef.current()
   }
 
   useGSAP(() => {
     const node = root.current
     if (!node) return
-    const timeline = gsap.timeline({ defaults: { ease: "power3.out" } })
+    const timeline = gsap.timeline({ paused: true, defaults: { ease: "power3.out" } })
     timelineRef.current = timeline
     timeline
       .from(".logo-horn-l", { x: -78, opacity: 0, duration: 0.72 })
@@ -76,7 +78,40 @@ function IntroStage({ onReveal, onDone }: { onReveal: () => void; onDone: () => 
         ease: "power3.inOut",
       })
       .add(finish)
-    return () => timeline.kill()
+
+    // Wall-clock advance, so a stalled animation frame cannot leave the overlay up.
+    // The duration is the timeline's own length; nothing in the sequence is shortened.
+    const started = performance.now()
+    let raf = 0
+    let backup = 0
+    const measured = timeline.duration()
+    const end = Number.isFinite(measured) && measured > 0 ? measured : 4.5
+    const advance = () => {
+      if (finished.current) return
+      const elapsed = (performance.now() - started) / 1000
+      try {
+        const at = Math.min(elapsed, end)
+        if (timeline.time() < at) timeline.time(at)
+      } catch {
+        // Seeking can fail if the ticker never starts. The clock below still closes the intro.
+      }
+      if (elapsed >= end) finish()
+    }
+    const loop = () => {
+      advance()
+      if (!finished.current) raf = window.requestAnimationFrame(loop)
+    }
+    const stop = () => {
+      window.cancelAnimationFrame(raf)
+      window.clearInterval(backup)
+    }
+    stopRef.current = stop
+    raf = window.requestAnimationFrame(loop)
+    backup = window.setInterval(advance, 100)
+    return () => {
+      stop()
+      timeline.kill()
+    }
   }, { scope: root })
 
   useEffect(() => {

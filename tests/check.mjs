@@ -4,6 +4,11 @@ import { createServer } from "vite"
 
 const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8")
 assert.match(app, /<Intro /)
+const intro = readFileSync(new URL("../src/components/Intro.tsx", import.meta.url), "utf8")
+assert.match(intro, /logo-horn-l/)
+assert.match(intro, /duration: 0\.72/)
+assert.match(intro, /duration: 0\.9/)
+assert.match(intro, /IntroStage/)
 assert.match(app, /<Hero /)
 assert.match(app, /<Navbar /)
 assert.match(app, /presentation === "3d"/)

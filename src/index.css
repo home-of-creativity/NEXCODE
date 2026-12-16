@@ -385,17 +385,38 @@ html[dir="ltr"] .hero-grid {
 }
 
 .bay {
-  background-image: radial-gradient(rgba(255, 249, 244, 0.16) 0.7px, transparent 0.7px);
-  background-size: 22px 22px;
-  box-shadow: inset 3px 0 0 #e14329;
+  background: var(--color-canvas);
 }
 
-html[data-theme="light"] .bay {
-  background-image: radial-gradient(rgba(24, 20, 34, 0.18) 0.7px, transparent 0.7px);
+.studio-stage {
+  background:
+    radial-gradient(ellipse 68% 52% at 50% 42%, rgba(225, 67, 41, 0.28), transparent 60%),
+    radial-gradient(ellipse 42% 28% at 50% 78%, rgba(249, 162, 38, 0.16), transparent 72%),
+    #09080d;
 }
 
-html[dir="rtl"] .bay {
-  box-shadow: inset -3px 0 0 #e14329;
+html[data-theme="light"] .studio-stage .btn-ghost {
+  color: #fff9f4;
+  box-shadow: inset 0 0 0 1px rgba(255, 249, 244, 0.45);
+}
+
+.studio-print {
+  transform-style: preserve-3d;
+}
+
+.studio-stair {
+  perspective: 1200px;
+}
+
+.studio-step {
+  transform: translateZ(calc(var(--step) * -18px)) translateY(calc(var(--step) * 6px));
+}
+
+@media (max-width: 767px) {
+  .studio-print,
+  .studio-step {
+    transform: none;
+  }
 }
 
 .bay-mark {
