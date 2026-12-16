@@ -161,8 +161,7 @@ html[data-theme="light"] .media-frame {
   background: var(--color-surface);
 }
 
-.grain,
-.intro-dots {
+.grain {
   pointer-events: none;
   position: fixed;
   inset: 0;
@@ -172,9 +171,17 @@ html[data-theme="light"] .media-frame {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
 }
 
-.intro-dots {
+.intro-stage {
+  perspective: 980px;
+}
+
+.intro-piece {
   position: absolute;
-  z-index: 1;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  overflow: visible;
+  transform-style: preserve-3d;
 }
 
 .btn {
