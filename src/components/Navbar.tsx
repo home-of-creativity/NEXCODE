@@ -1,18 +1,13 @@
 import { Menu, Moon, Sun, X } from "lucide-react"
 import { useEffect, useRef, useState, type KeyboardEvent } from "react"
 import { site } from "../config/site"
+import { writeTheme } from "../lib/theme"
 import { BrandLockup } from "./Brand"
 import { Button } from "./Button"
+import { VersionSwitch } from "./VersionSwitch"
 import { useLocale } from "../i18n/locale"
 
 const sectionIds = ["top", "about", "services", "work", "method", "contact"]
-
-function writeTheme(theme: "light" | "dark") {
-  document.documentElement.dataset.theme = theme
-  document.documentElement.style.colorScheme = theme
-  localStorage.setItem("premium-theme", theme)
-  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "light" ? "#f4efe8" : "#121019")
-}
 
 export function Navbar({ markVisible = true }: { markVisible?: boolean }) {
   const { dict, locale, setLocale } = useLocale()
@@ -85,7 +80,7 @@ export function Navbar({ markVisible = true }: { markVisible?: boolean }) {
         scrolled || open ? "border-paper/10 bg-canvas/80 backdrop-blur-md" : "border-transparent bg-transparent"
       }`}
     >
-      <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-3 px-4 sm:px-6 lg:h-[4.5rem] lg:gap-4 lg:px-8">
+      <div className="mx-auto flex min-h-16 max-w-[1240px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 sm:px-6 lg:min-h-[4.5rem] lg:flex-nowrap lg:gap-4 lg:px-8">
         <a href="#top" className="shrink-0 rounded-full" aria-label={site.name}>
           <BrandLockup navMark hiddenMark={!markVisible} textClass="text-base sm:text-lg" />
         </a>
@@ -105,6 +100,7 @@ export function Navbar({ markVisible = true }: { markVisible?: boolean }) {
           ))}
         </nav>
         <div className="flex shrink-0 items-center gap-2">
+          <VersionSwitch />
           <button
             type="button"
             className="inline-flex size-10 items-center justify-center rounded-full text-paper ring-1 ring-paper/20"
@@ -175,6 +171,7 @@ export function Navbar({ markVisible = true }: { markVisible?: boolean }) {
             ))}
           </nav>
           <div className="mt-8 flex flex-wrap items-center gap-3">
+            <VersionSwitch />
             <button
               type="button"
               className="btn btn-ghost"

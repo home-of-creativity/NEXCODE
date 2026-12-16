@@ -17,9 +17,10 @@ const empty = {
   honey: "",
 }
 
-export function Contact() {
+export function Contact({ variant = "flat" }: { variant?: "flat" | "bay" }) {
   const { dict, locale } = useLocale()
   const copy = dict.contact
+  const panel = variant === "bay" ? "border border-paper/15 bg-surface" : "rounded-[1.6rem] bg-surface ring-1 ring-paper/10"
   const baseId = useId()
   const [values, setValues] = useState(empty)
   const [errors, setErrors] = useState<Errors>({})
@@ -92,13 +93,14 @@ export function Contact() {
   }
 
   return (
-    <section id="contact" className="scroll-mt-24 px-4 py-12 sm:px-6 md:py-16 lg:px-8">
+    <section id="contact" className={variant === "bay" ? "scroll-mt-36 px-4 py-10 sm:px-6 lg:px-8" : "scroll-mt-24 px-4 py-12 sm:px-6 md:py-16 lg:px-8"}>
       <div className="mx-auto max-w-[1180px]">
+        {variant === "bay" && <p className="mb-3 font-mono text-xs text-amber" dir="ltr">contact.ts</p>}
         <h2 className="section-title max-w-2xl text-paper">{copy.title}</h2>
         <p className="mt-5 max-w-2xl text-base leading-8 text-muted">{copy.body}</p>
         <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
           <div className="grid gap-4">
-            <div className="overflow-hidden rounded-[1.6rem] bg-surface ring-1 ring-paper/10">
+            <div className={`overflow-hidden ${panel}`}>
               <iframe
                 title={copy.openMap}
                 src={`https://maps.google.com/maps?q=${site.map.lat},${site.map.lng}&hl=${locale}&z=16&output=embed`}
@@ -119,7 +121,7 @@ export function Contact() {
                 </a>
               </div>
             </div>
-            <div className="rounded-[1.6rem] bg-surface p-5 ring-1 ring-paper/10 sm:p-6">
+            <div className={`${panel} p-5 sm:p-6`}>
               <h3 className="text-lg text-paper">{copy.direct}</h3>
               <div className="mt-4 grid gap-3">
                 <a className="group flex items-center gap-3 rounded-xl" href={`mailto:${site.email}`}>
@@ -150,7 +152,7 @@ export function Contact() {
               <SocialLinks className="mt-5" />
             </div>
           </div>
-        <form className="rounded-[1.6rem] bg-surface p-5 ring-1 ring-paper/10 sm:p-7" onSubmit={onSubmit} noValidate>
+        <form className={`${panel} p-5 sm:p-7`} onSubmit={onSubmit} noValidate>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field id={`${baseId}-name`} label={copy.name} value={values.name} error={errors.name} autoComplete="name" onChange={(value) => update("name", value)} />
             <Field id={`${baseId}-company`} label={copy.company} value={values.company} error={errors.company} autoComplete="organization" onChange={(value) => update("company", value)} />

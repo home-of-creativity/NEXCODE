@@ -383,3 +383,59 @@ html[dir="ltr"] .hero-grid {
     animation: none;
   }
 }
+
+.bay {
+  background-image: radial-gradient(rgba(255, 249, 244, 0.16) 0.7px, transparent 0.7px);
+  background-size: 22px 22px;
+  box-shadow: inset 3px 0 0 #e14329;
+}
+
+html[data-theme="light"] .bay {
+  background-image: radial-gradient(rgba(24, 20, 34, 0.18) 0.7px, transparent 0.7px);
+}
+
+html[dir="rtl"] .bay {
+  box-shadow: inset -3px 0 0 #e14329;
+}
+
+.bay-mark {
+  width: min(68%, 280px);
+  transform: perspective(900px) rotateX(14deg) rotateY(-32deg);
+  filter: drop-shadow(-16px 22px 0 rgba(225, 67, 41, 0.33)) drop-shadow(0 16px 28px rgba(0, 0, 0, 0.45));
+}
+
+.bay-rail {
+  position: relative;
+  height: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--color-paper) 22%, transparent);
+}
+
+.bay-monitor .bay-rail {
+  background: rgba(255, 249, 244, 0.2);
+}
+
+.bay-rail > span {
+  position: absolute;
+  top: -3px;
+  height: 8px;
+  width: 24%;
+  background: linear-gradient(90deg, transparent, #f9a226, #e14329);
+  animation: bay-scan 3.2s linear infinite;
+}
+
+@keyframes bay-scan {
+  from { inset-inline-start: -24%; }
+  to { inset-inline-start: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bay-mark {
+    transform: perspective(900px) rotateX(8deg) rotateY(-18deg);
+  }
+
+  .bay-rail > span {
+    animation: none;
+    inset-inline-start: 38%;
+  }
+}

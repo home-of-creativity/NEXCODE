@@ -91,4 +91,24 @@ export type Dictionary = {
   }
   footer: { blurb: string; navigate: string; contact: string; rights: string }
   intro: { tagline: string }
+  presentation: {
+    group: string
+    flat: string
+    spatial: string
+    toFlat: string
+    toSpatial: string
+  }
+  bay: {
+    floor: string
+    status: string
+    filesLabel: string
+    logTitle: string
+    note: string
+    log: string[]
+    stations: { compile: string; test: string; ship: string }
+    sceneLabel: string
+    codeCaption: string
+    shipped: string
+    stage: string
+  }
 }
