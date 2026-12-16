@@ -12,6 +12,8 @@ assert.match(intro, /IntroStage/)
 assert.match(app, /<Hero /)
 assert.match(app, /<Navbar /)
 assert.match(app, /presentation === "3d"/)
+assert.match(app, /Intro3D/)
+assert.match(app, /presentation !== "3d" && <Intro/)
 assert.match(app, /OperationsBay/)
 
 const server = await createServer({

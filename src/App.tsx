@@ -15,6 +15,7 @@ import { LocaleProvider, useLocale } from "./i18n/locale"
 import { PresentationProvider, usePresentation } from "./presentation/mode"
 
 const OperationsBay = lazy(() => import("./studio/OperationsBay"))
+const Intro3D = lazy(() => import("./studio/Intro3D").then((module) => ({ default: module.Intro3D })))
 
 export default function App() {
   return (
@@ -35,6 +36,7 @@ function Page() {
   const finishIntro = useCallback(() => {
     setLive(true)
     setIntroDone(true)
+    window.scrollTo(0, 0)
   }, [])
 
   useEffect(() => {
@@ -74,7 +76,12 @@ function Page() {
           </>
         )}
       </div>
-      {!introDone && <Intro onReveal={reveal} onDone={finishIntro} />}
+      {!introDone && presentation === "3d" && (
+        <Suspense fallback={<div className="fixed inset-0 z-[80] bg-[#07060c]" data-intro="3d" />}>
+          <Intro3D onReveal={reveal} onDone={finishIntro} />
+        </Suspense>
+      )}
+      {!introDone && presentation !== "3d" && <Intro onReveal={reveal} onDone={finishIntro} />}
     </>
   )
 }
