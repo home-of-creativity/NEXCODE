@@ -1,61 +1,89 @@
 import { useEffect, useRef } from "react"
 import {
-  ACESFilmicToneMapping,
   AmbientLight,
-  Color,
   DirectionalLight,
   PerspectiveCamera,
   Scene,
   SRGBColorSpace,
   WebGLRenderer,
+  type Object3D,
 } from "three"
 import { site } from "../config/site"
+import { LogoMark } from "../components/LogoMark"
 import { useLocale } from "../i18n/locale"
-import { usePrefersReducedMotion } from "../hooks/usePrefersReducedMotion"
 import { createMarkRig } from "./markGeometry"
 
-const WRITE_AT = 1.15
-const LETTER = 0.16
-const TAG_FADE = 0.4
-const HOLD = 0.5
-const FLIGHT = 0.9
+const END = 3.45
 
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value))
 }
 
-function smooth(value: number) {
-  const t = clamp(value, 0, 1)
-  return t * t * (3 - 2 * t)
+function beat(elapsed: number, start: number, duration: number) {
+  const t = clamp((elapsed - start) / duration, 0, 1)
+  if (t < 0.42) return (t / 0.42) * 0.18
+  return 0.18 + ((t - 0.42) / 0.58) * 0.82
+}
+
+type Rest = { x: number; y: number; z: number; rx: number; ry: number; rz: number }
+
+function remember(node: Object3D) {
+  node.userData.rest = {
+    x: node.position.x,
+    y: node.position.y,
+    z: node.position.z,
+    rx: node.rotation.x,
+    ry: node.rotation.y,
+    rz: node.rotation.z,
+  } satisfies Rest
+}
+
+function place(node: Object3D | undefined, progress: number, from: Partial<Rest & { s: number }>) {
+  if (!node) return
+  const rest = node.userData.rest as Rest | undefined
+  if (!rest) return
+  const k = 1 - progress
+  node.position.set(rest.x + (from.x ?? 0) * k, rest.y + (from.y ?? 0) * k, rest.z + (from.z ?? 0) * k)
+  node.rotation.set(rest.rx + (from.rx ?? 0) * k, rest.ry + (from.ry ?? 0) * k, rest.rz + (from.rz ?? 0) * k)
+  node.scale.setScalar(progress + (from.s ?? 1) * k)
+  node.traverse((child) => {
+    const material = (child as { material?: { transparent: boolean; opacity: number } }).material
+    if (!material || Array.isArray(material)) return
+    material.transparent = progress < 0.999
+    material.opacity = progress
+  })
 }
 
 export function Intro3D({ onReveal, onDone }: { onReveal: () => void; onDone: () => void }) {
-  const reduced = usePrefersReducedMotion()
   const { dict, locale } = useLocale()
   const root = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const wordRef = useRef<HTMLParagraphElement>(null)
+  const flyerRef = useRef<HTMLDivElement>(null)
+  const flatRef = useRef<HTMLDivElement>(null)
+  const copyRef = useRef<HTMLDivElement>(null)
+  const wordRef = useRef<HTMLDivElement>(null)
   const tagRef = useRef<HTMLParagraphElement>(null)
+  const barRef = useRef<HTMLDivElement>(null)
+  const scrimRef = useRef<HTMLDivElement>(null)
   const revealRef = useRef(onReveal)
   const doneRef = useRef(onDone)
   revealRef.current = onReveal
   doneRef.current = onDone
-  const letters = site.name.split("")
-  const writeEnd = WRITE_AT + letters.length * LETTER
-  const tagAt = writeEnd + 0.12
-  const flightAt = tagAt + TAG_FADE + HOLD
-  const end = flightAt + FLIGHT
 
   useEffect(() => {
     const canvas = canvasRef.current
+    const flyer = flyerRef.current
+    const flat = flatRef.current
+    const copy = copyRef.current
     const word = wordRef.current
     const tag = tagRef.current
-    const host = root.current
-    if (!canvas || !word || !tag || !host) return
+    const bar = barRef.current
+    const scrim = scrimRef.current
+    if (!canvas || !flyer || !flat || !copy || !word || !tag || !bar || !scrim) return
 
     let renderer: WebGLRenderer | null = null
     try {
-      renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false, failIfMajorPerformanceCaveat: false })
+      renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, failIfMajorPerformanceCaveat: false })
       if (!renderer.getContext()) {
         renderer.dispose()
         renderer = null
@@ -63,36 +91,35 @@ export function Intro3D({ onReveal, onDone }: { onReveal: () => void; onDone: ()
     } catch {
       renderer = null
     }
+
     const scene = new Scene()
-    const camera = new PerspectiveCamera(30, 1, 0.05, 40)
-    camera.position.set(0, 0.2, window.innerWidth < 800 ? 8.8 : 6.8)
-    const quality = window.innerWidth < 800 ? "draft" : "fine"
-    const rig = renderer ? createMarkRig("#fff9f4", quality) : null
-    const fitted = rig?.wrapper.scale.x || 1
+    const camera = new PerspectiveCamera(28, 1, 0.05, 40)
+    const rig = renderer ? createMarkRig("#fff9f4", window.innerWidth < 800 ? "draft" : "fine") : null
+    const builtin = rig?.wrapper.scale.x ?? 1
+    const parts: Record<string, Object3D> = {}
     if (renderer && rig) {
       renderer.outputColorSpace = SRGBColorSpace
-      renderer.toneMapping = ACESFilmicToneMapping
-      renderer.toneMappingExposure = 1.15
-      renderer.setClearColor(new Color("#07060c"), 1)
+      renderer.setClearColor(0x000000, 0)
       scene.add(rig.wrapper)
-    scene.add(new AmbientLight(0xfff4e8, 0.45))
-    const key = new DirectionalLight(0xfff2dc, 2.6)
-    key.position.set(-2.4, 3.2, 4)
-    scene.add(key)
-    const rim = new DirectionalLight(0xe14329, 1.5)
-    rim.position.set(2.2, 0.4, -2.4)
-    scene.add(rim)
-    const fill = new DirectionalLight(0xf9a226, 0.45)
-    fill.position.set(1.4, -0.6, 2.6)
-      scene.add(fill)
+      scene.add(new AmbientLight(0xfff6ee, 0.55))
+      const key = new DirectionalLight(0xfff3e4, 2.4)
+      key.position.set(-2.2, 2.8, 4.2)
+      scene.add(key)
+      const rim = new DirectionalLight(0xf26e2b, 1.35)
+      rim.position.set(2.6, 0.2, 1.4)
+      scene.add(rim)
+      rig.wrapper.traverse((node) => {
+        if (node.name) parts[node.name] = node
+        remember(node)
+      })
     }
 
     let revealed = false
     let finished = false
+    let flying = false
     let raf = 0
     let backup = 0
     const started = performance.now()
-    const spans = [...word.querySelectorAll<HTMLElement>("[data-letter]")]
 
     const resize = () => {
       if (!renderer) return
@@ -105,38 +132,98 @@ export function Intro3D({ onReveal, onDone }: { onReveal: () => void; onDone: ()
       camera.updateProjectionMatrix()
     }
 
+    const aimAtFlyer = () => {
+      if (!rig) return
+      const rect = flyer.getBoundingClientRect()
+      const width = window.innerWidth
+      const height = window.innerHeight
+      const nx = ((rect.left + rect.width / 2) / width) * 2 - 1
+      const ny = -(((rect.top + rect.height / 2) / height) * 2 - 1)
+      const distance = 5.15
+      const halfH = Math.tan((camera.fov * Math.PI) / 360) * distance
+      const halfW = halfH * camera.aspect
+      camera.position.set(0, 0, distance)
+      camera.lookAt(0, 0, 0)
+      rig.wrapper.position.set(nx * halfW, ny * halfH, 0)
+      rig.wrapper.rotation.set(0, 0, 0)
+      const fitted = rig.height > 0 ? ((rect.height / height) * (2 * halfH)) / rig.height : 1
+      rig.wrapper.scale.setScalar(builtin * fitted)
+    }
+
     const apply = (elapsed: number) => {
-      const turn = reduced ? 1 : smooth(elapsed / 1.25)
-      const flight = smooth(clamp((elapsed - flightAt) / FLIGHT, 0, 1))
-      if (rig) {
-        const yaw = (1 - flight) * ((-1.28 + 0.86 * turn) + (reduced ? 0 : Math.sin(elapsed * 1.3) * 0.05 * turn))
-        const pitch = (1 - flight) * (0.72 - 0.52 * turn)
-        rig.wrapper.rotation.y = yaw
-        rig.wrapper.rotation.x = pitch
-        rig.wrapper.rotation.z = (1 - flight) * (reduced ? 0 : Math.sin(elapsed * 0.7) * 0.04)
-        const settle = 0.62 + 0.38 * turn
-        rig.wrapper.scale.setScalar(fitted * (settle * (1 - flight) + flight * 0.18))
-        rig.wrapper.position.y = (1 - flight) * 0.42 + flight * 1.7
-        rig.wrapper.position.x = flight * (document.documentElement.dir === "rtl" ? 1.15 : -1.15)
-        if (!reduced) {
-          const beat = Math.sin(elapsed * 1.8) * 0.18 * turn * (1 - flight)
-          if (rig.hornL) rig.hornL.rotation.z = beat
-          if (rig.hornR) rig.hornR.rotation.z = -beat
-        }
+      const horns = beat(elapsed, 0, 0.72)
+      const spikes = beat(elapsed, 0.3, 0.5)
+      const body = beat(elapsed, 0.46, 0.62)
+      const sliceR = beat(elapsed, 0.8, 0.42)
+      const sliceL = beat(elapsed, 0.86, 0.42)
+      const gold = beat(elapsed, 1.02, 0.48)
+      const wordP = beat(elapsed, 1.22, 0.42)
+      const tagP = beat(elapsed, 1.46, 0.35)
+      const barP = beat(elapsed, 1.61, 0.55)
+      const fadeP = beat(elapsed, 2.16, 0.28)
+      const scrimP = beat(elapsed, 2.16, 0.35)
+      const flightP = clamp((elapsed - 2.51) / 0.9, 0, 1)
+      const flightE = flightP < 0.5 ? 4 * flightP ** 3 : 1 - ((-2 * flightP + 2) ** 3) / 2
+      const flatP = beat(elapsed, 1.28, 0.4)
+
+      place(parts["hornL-pivot"], horns, { x: -130, ry: 1.15, rz: -0.45 })
+      place(parts["hornR-pivot"], horns, { x: 130, ry: -1.15, rz: 0.45 })
+      place(parts.spikeL, spikes, { y: 110, rx: -1.05, s: 0.7 })
+      place(parts.spikeR, spikes, { y: 110, rx: -1.05, s: 0.7 })
+      place(parts.body, body, { z: 220, rx: 0.95, s: 0.45 })
+      place(parts.sliceL, sliceL, { x: -90, ry: 0.95, s: 0.8 })
+      place(parts.sliceR, sliceR, { x: 90, ry: -0.95, s: 0.8 })
+      place(parts.gold, gold, { y: -80, rx: 1.05, s: 0.6 })
+
+      aimAtFlyer()
+      word.style.opacity = String(wordP)
+      word.style.transform = `perspective(700px) rotateX(${(1 - wordP) * 62}deg) translateY(${(1 - wordP) * 18}px)`
+      tag.style.opacity = String(tagP)
+      bar.style.transform = `scaleX(${barP})`
+      copy.style.opacity = String(1 - fadeP)
+      scrim.style.opacity = String(1 - scrimP)
+      flat.style.opacity = String(flatP)
+      canvas.style.opacity = String(1 - flatP)
+
+      if (flightP > 0 && !flying) {
+        flying = true
+        const from = flyer.getBoundingClientRect()
+        flyer.style.position = "fixed"
+        flyer.style.left = `${from.left}px`
+        flyer.style.top = `${from.top}px`
+        flyer.style.width = `${from.width}px`
+        flyer.style.height = `${from.height}px`
+        flyer.style.margin = "0"
+        flyer.style.zIndex = "90"
       }
-      spans.forEach((span, index) => {
-        const progress = reduced ? 1 : clamp((elapsed - (WRITE_AT + index * LETTER)) / 0.22, 0, 1)
-        span.style.opacity = String(progress * (1 - flight))
-        span.style.transform = `translateY(${(1 - progress) * 12}px)`
-      })
-      const tagProgress = reduced ? 1 : clamp((elapsed - tagAt) / TAG_FADE, 0, 1)
-      tag.style.opacity = String(tagProgress * (1 - flight))
-      host.style.opacity = flight > 0 ? String(1 - flight) : "1"
-      if (!revealed && elapsed >= flightAt) {
+      if (flying) {
+        const mark = document.querySelector("[data-nav-mark]")?.getBoundingClientRect()
+        const origin = flyer.dataset
+        if (!origin.x) {
+          origin.x = flyer.style.left
+          origin.y = flyer.style.top
+          origin.w = flyer.style.width
+          origin.h = flyer.style.height
+        }
+        const x0 = Number.parseFloat(origin.x || "0")
+        const y0 = Number.parseFloat(origin.y || "0")
+        const w0 = Number.parseFloat(origin.w || "40")
+        const h0 = Number.parseFloat(origin.h || "40")
+        const x1 = mark?.left ?? 0
+        const y1 = mark?.top ?? 0
+        const w1 = mark?.width ?? 40
+        const h1 = mark?.height ?? 40
+        flyer.style.left = `${x0 + (x1 - x0) * flightE}px`
+        flyer.style.top = `${y0 + (y1 - y0) * flightE}px`
+        flyer.style.width = `${w0 + (w1 - w0) * flightE}px`
+        flyer.style.height = `${h0 + (h1 - h0) * flightE}px`
+      }
+
+      if (!revealed && elapsed >= 2.16) {
         revealed = true
         revealRef.current()
       }
-      if (renderer) {
+      if (renderer && rig) {
         resize()
         renderer.render(scene, camera)
       }
@@ -154,14 +241,14 @@ export function Intro3D({ onReveal, onDone }: { onReveal: () => void; onDone: ()
     const advance = (now = performance.now()) => {
       if (finished) return
       const elapsed = (now - started) / 1000
-      apply(Math.min(elapsed, end))
-      if (elapsed >= end) finish()
+      apply(Math.min(elapsed, END))
+      if (elapsed >= END) finish()
     }
     const loop = (now: number) => {
       advance(now)
       if (!finished) raf = window.requestAnimationFrame(loop)
     }
-    const observer = new ResizeObserver(() => apply((performance.now() - started) / 1000))
+    const observer = new ResizeObserver(() => apply(Math.min((performance.now() - started) / 1000, END)))
     observer.observe(canvas)
     raf = window.requestAnimationFrame(loop)
     backup = window.setInterval(() => advance(), 80)
@@ -180,29 +267,45 @@ export function Intro3D({ onReveal, onDone }: { onReveal: () => void; onDone: ()
       rig?.materials.forEach((material) => material.dispose())
       renderer?.dispose()
     }
-  }, [end, flightAt, letters.length, reduced, tagAt])
+  }, [])
 
   return (
     <div
       ref={root}
-      className="fixed inset-0 z-[80] bg-[#07060c]"
+      className="fixed inset-0 z-[80] flex items-center justify-center"
       data-intro="3d"
       role="dialog"
       aria-modal="true"
       aria-label={`${site.name}. ${dict.intro.tagline}`}
     >
-      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full" aria-hidden="true" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-[16vh] flex flex-col items-center px-6 text-center sm:bottom-[18vh]">
-        <p ref={wordRef} className="wordmark text-[clamp(1.8rem,6vw,3.4rem)] text-[#fff9f4]" dir="ltr" lang="en">
-          {letters.map((letter, index) => (
-            <span key={`${letter}-${index}`} data-letter="" className="inline-block" style={{ opacity: 0 }}>
-              {letter === " " ? "\u00a0" : letter}
-            </span>
-          ))}
-        </p>
-        <p ref={tagRef} className="mt-3 text-sm text-[#fff9f4]/75" lang={locale} style={{ opacity: 0 }}>
-          {dict.intro.tagline}
-        </p>
+      <div ref={scrimRef} className="intro-scrim absolute inset-0 bg-canvas" />
+      <div className="intro-dots absolute inset-0" aria-hidden="true" />
+      <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden="true" />
+      <div className="relative flex flex-col items-center">
+        <div ref={flyerRef} className="intro-flyer w-40 sm:w-52">
+          <div ref={flatRef} style={{ opacity: 0 }}>
+            <LogoMark className="h-auto w-full" motion="still" />
+          </div>
+        </div>
+        <div ref={copyRef} className="intro-copy text-center">
+          <div
+            ref={wordRef}
+            className="intro-word wordmark mt-6 text-2xl text-paper sm:text-3xl"
+            style={{ opacity: 0 }}
+          >
+            {site.name}
+          </div>
+          <p ref={tagRef} className="intro-tag mt-2 text-sm text-muted" lang={locale} style={{ opacity: 0 }}>
+            {dict.intro.tagline}
+          </p>
+        </div>
+      </div>
+      <div className="intro-bar-wrap absolute inset-x-0 bottom-0 h-1 bg-paper/10" aria-hidden="true">
+        <div
+          ref={barRef}
+          className="intro-bar h-full origin-left"
+          style={{ background: "linear-gradient(120deg,#E14329,#F26E2B 55%,#F9A226)", transform: "scaleX(0)" }}
+        />
       </div>
     </div>
   )
