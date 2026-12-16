@@ -6,6 +6,7 @@ import {
   ExtrudeGeometry,
   Group,
   Mesh,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   Shape,
   Vector3,
@@ -79,13 +80,24 @@ export function createMarkRig(horn: string, quality: MarkQuality) {
     })
     geometry.translate(0, 0, -part.depth / 2)
     geometries.push(geometry)
-    const material = new MeshStandardMaterial({
-      color: new Color(part.horn ? horn : part.color),
-      roughness: part.roughness,
-      metalness: part.metalness,
-      envMapIntensity: 0.9,
-      side: DoubleSide,
-    })
+    const lit = part.id === "gold" || part.id === "body" || part.id === "sliceL" || part.id === "sliceR"
+    const material = lit
+      ? new MeshPhysicalMaterial({
+          color: new Color(part.color),
+          roughness: part.id === "gold" ? 0.2 : 0.32,
+          metalness: part.id === "gold" ? 0.74 : 0.24,
+          clearcoat: part.id === "gold" ? 0.62 : 0.22,
+          clearcoatRoughness: 0.28,
+          envMapIntensity: 1.15,
+          side: DoubleSide,
+        })
+      : new MeshStandardMaterial({
+          color: new Color(horn),
+          roughness: part.roughness,
+          metalness: part.metalness,
+          envMapIntensity: 0.85,
+          side: DoubleSide,
+        })
     material.userData.horn = part.horn
     materials.push(material)
     const mesh = new Mesh(geometry, material)

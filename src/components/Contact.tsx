@@ -95,7 +95,6 @@ export function Contact({ variant = "flat" }: { variant?: "flat" | "bay" }) {
   return (
     <section id="contact" className={variant === "bay" ? "scroll-mt-36 px-4 py-10 sm:px-6 lg:px-8" : "scroll-mt-24 px-4 py-12 sm:px-6 md:py-16 lg:px-8"}>
       <div className="mx-auto max-w-[1180px]">
-        {variant === "bay" && <p className="mb-3 font-mono text-xs text-amber" dir="ltr">contact.ts</p>}
         <h2 className="section-title max-w-2xl text-paper">{copy.title}</h2>
         <p className="mt-5 max-w-2xl text-base leading-8 text-muted">{copy.body}</p>
         <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">

@@ -6,7 +6,6 @@ import {
   Color,
   DirectionalLight,
   DoubleSide,
-  GridHelper,
   HemisphereLight,
   Mesh,
   MeshBasicMaterial,
@@ -21,6 +20,7 @@ import {
   Float32BufferAttribute,
   BoxGeometry,
   Group,
+  TorusGeometry,
 } from "three"
 import { LogoMark } from "../components/LogoMark"
 import { createMarkRig } from "./markGeometry"
@@ -114,23 +114,27 @@ export function LogoRig({ dir }: { dir: "rtl" | "ltr" }) {
     rim.position.set(0.8, 1.6, -3.6)
     scene.add(rim)
 
-    const floorY = -rig.height / 2 - 0.16
-    const grid = new GridHelper(7.5, 22, 0xf9a226, 0x5a4638)
-    grid.position.y = floorY
-    const gridMaterials = Array.isArray(grid.material) ? grid.material : [grid.material]
-    for (const material of gridMaterials) {
-      material.transparent = true
-      material.opacity = 0.32
-    }
-    scene.add(grid)
-
+    const floorY = -rig.height / 2 - 0.2
     const shadow = new Mesh(
-      new CircleGeometry(1.15, 40),
-      new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.38, depthWrite: false }),
+      new CircleGeometry(1.55, 48),
+      new MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.45, depthWrite: false }),
     )
     shadow.rotation.x = -Math.PI / 2
     shadow.position.y = floorY + 0.01
     scene.add(shadow)
+    const ring = new Mesh(
+      new TorusGeometry(1.42, 0.011, 12, 96),
+      new MeshStandardMaterial({
+        color: "#f9a226",
+        metalness: 0.72,
+        roughness: 0.22,
+        emissive: "#e14329",
+        emissiveIntensity: 0.22,
+      }),
+    )
+    ring.rotation.x = Math.PI / 2
+    ring.position.y = floorY + 0.08
+    scene.add(ring)
 
     const bench = new Group()
     const plinthGeometry = new BoxGeometry(0.46, 0.1, 0.28)
@@ -181,11 +185,12 @@ export function LogoRig({ dir }: { dir: "rtl" | "ltr" }) {
         if (rig.hornL) rig.hornL.rotation.z = 0.18
         if (rig.hornR) rig.hornR.rotation.z = -0.18
       } else {
-        rig.wrapper.rotation.y = Math.sin(seconds * 0.42) * 0.48 + pointer.y
-        rig.wrapper.rotation.x = 0.2 + pointer.x
-        const beat = Math.sin(seconds * 2.05)
-        if (rig.hornL) rig.hornL.rotation.z = beat * 0.32
-        if (rig.hornR) rig.hornR.rotation.z = -beat * 0.32
+        rig.wrapper.rotation.y = Math.sin(seconds * 0.28) * 0.4 + pointer.y
+        rig.wrapper.rotation.x = 0.18 + pointer.x
+        const beat = Math.sin(seconds * 1.7)
+        if (rig.hornL) rig.hornL.rotation.z = beat * 0.22
+        if (rig.hornR) rig.hornR.rotation.z = -beat * 0.22
+        ring.rotation.z = seconds * 0.18
         const travel = (seconds % 3.6) / 3.6
         packet.position.x = packetStart + travel * (dir === "rtl" ? -1.44 : 1.44)
         plinths.forEach((material, index) => {
@@ -253,8 +258,8 @@ export function LogoRig({ dir }: { dir: "rtl" | "ltr" }) {
       plinths.forEach((material) => material.dispose())
       shadow.geometry.dispose()
       ;(shadow.material as MeshBasicMaterial).dispose()
-      grid.geometry.dispose()
-      gridMaterials.forEach((material) => material.dispose())
+      ring.geometry.dispose()
+      ;(ring.material as MeshStandardMaterial).dispose()
       scene.environment?.dispose()
       renderer.dispose()
     }
